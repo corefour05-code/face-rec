@@ -156,7 +156,9 @@
   /* --- Main Grid Layout --- */
   .scanner-layout {
     display: grid;
-    grid-template-columns: 52% 48%;
+    /* minmax(0, …) so neither column can push the page wider than the
+       viewport (the old 52%/48% + gap overflowed horizontally). */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 1.5rem;
     padding: 1.5rem;
     max-width: 1540px;
@@ -555,32 +557,68 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Table View (Toggleable on Desktop) */
+  /* Details Table — default view on desktop / landscape tablet.
+     Fixed layout + wrapping so every column fits: no sideways scrolling,
+     only the body scrolls vertically (header stays pinned). */
   .logs-scroll {
-    overflow-x: auto;
+    flex: 1;
+    min-height: 300px;
+    max-height: calc(100vh - 200px);
+    overflow-y: auto;
+    overflow-x: hidden;
     border-radius: 10px;
     border: 1px solid var(--card-border);
   }
   .logs-scroll table {
     width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
-    white-space: nowrap;
-    font-size: 0.88rem;
+    font-size: 0.9rem;
   }
   .logs-scroll th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
     background: #F8FAFC;
     color: #475569;
-    padding: 0.65rem 0.9rem;
+    padding: 0.7rem 0.75rem;
     text-align: left;
-    font-weight: 600;
+    font-weight: 700;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
     border-bottom: 1px solid var(--card-border);
   }
   .logs-scroll td {
-    padding: 0.65rem 0.9rem;
+    padding: 0.65rem 0.75rem;
     border-bottom: 1px solid #F1F5F9;
+    vertical-align: middle;
+    overflow-wrap: break-word; /* wrap at spaces; only split a word if it alone can't fit */
   }
-  .in-time { color: var(--success); font-weight: 600; }
-  .out-time { color: var(--danger); font-weight: 600; }
+  .logs-scroll tbody tr:nth-child(even) { background: #FBFCFD; }
+  .logs-scroll tbody tr:hover { background: #F1F5F9; }
+  .logs-scroll .col-sno  { width: 48px; }
+  .logs-scroll .col-year { width: 56px; }
+  .logs-scroll .col-sec  { width: 64px; }
+  .logs-scroll .col-in,
+  .logs-scroll .col-out  { width: 22%; }
+  .cell-name { font-weight: 700; color: var(--text-primary); line-height: 1.3; }
+  .cell-name .faculty-tag {
+    display: inline-block;
+    margin-top: 0.15rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #B45309;
+    background: #FEF3C7;
+    padding: 0.05rem 0.4rem;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .cell-time { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cell-period { font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.1rem; }
+  .in-time { color: var(--success); }
+  .out-time { color: var(--danger); }
+  .muted-dash { color: #CBD5E1; }
   .empty-state { text-align: center; color: var(--text-secondary); padding: 2.5rem; }
 
   /* Modal */
@@ -607,25 +645,67 @@
   .modal-actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; }
   .modal-actions .btn { flex: 1; }
 
-  /* --- Tablet & Mobile Responsive Breakpoints --- */
+  /* --- View selection by screen size ---
+     Desktop & landscape tablet (> 900px): camera left, details TABLE right.
+     Portrait tablet & phone (<= 900px): camera on top, compact CARDS below. */
+  .kiosk-stream-list { display: none; }
+  .kiosk-highlight-card { display: none; }
+
+  /* Landscape tablet / small laptop: same side-by-side, just tighter */
+  @media (max-width: 1280px) {
+    .scanner-layout { padding: 1rem; gap: 1rem; }
+    .logs-scroll table { font-size: 0.84rem; }
+    .logs-scroll th { padding: 0.6rem 0.5rem; font-size: 0.72rem; }
+    .logs-scroll td { padding: 0.55rem 0.5rem; }
+    .logs-scroll .col-sno  { width: 46px; }
+    .logs-scroll .col-year { width: 44px; }
+    .logs-scroll .col-sec  { width: 50px; }
+    .logs-scroll .col-in,
+    .logs-scroll .col-out  { width: 24%; }
+    .kiosk-stream-card { padding: 1rem; }
+    .status-banner { font-size: 1rem; padding: 0.75rem 1rem; }
+  }
+
   @media (max-width: 1024px) {
+    .scanner-topbar { padding: 0.65rem 1rem; }
+    .topbar-branding .title-block h1 { font-size: 0.95rem; }
+    .kiosk-clock { display: none; }
+  }
+
+  /* Portrait tablet: still side by side — narrower camera, roomier table */
+  @media (max-width: 900px) {
     .scanner-layout {
-      grid-template-columns: 1fr;
-      padding: 1rem;
-      gap: 1rem;
+      grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+      padding: 0.75rem;
+      gap: 0.75rem;
     }
-    .camera-card {
-      max-height: 440px;
-    }
-    .scanner-topbar {
-      padding: 0.65rem 1rem;
-    }
-    .topbar-branding .title-block h1 {
-      font-size: 0.95rem;
-    }
-    .kiosk-clock {
-      display: none;
-    }
+    .camera-card { aspect-ratio: 1 / 1; border-radius: 14px; }
+    .status-banner { font-size: 0.92rem; padding: 0.65rem 0.85rem; }
+    .track-btn { padding: 0.85rem 1rem; font-size: 1rem; }
+    .kiosk-stream-card { padding: 0.75rem; min-height: 0; }
+    .logs-header { font-size: 0.95rem; margin-bottom: 0.65rem; }
+    .logs-scroll { max-height: calc(100vh - 150px); }
+    .logs-scroll table { font-size: 0.8rem; }
+    .logs-scroll th { padding: 0.55rem 0.3rem; font-size: 0.64rem; letter-spacing: 0; }
+    .logs-scroll td { padding: 0.5rem 0.3rem; }
+    .logs-scroll .col-sno  { width: 38px; }
+    .logs-scroll .col-year { width: 40px; }
+    .logs-scroll .col-sec  { width: 36px; }
+    .logs-scroll .col-in,
+    .logs-scroll .col-out  { width: 25%; }
+    .cell-time { font-size: 0.78rem; }
+    .cell-period { font-size: 0.7rem; }
+    .live-pill { display: none; }
+  }
+
+  /* Phone: no room for two columns — stack, swap table for cards */
+  @media (max-width: 600px) {
+    .scanner-layout { grid-template-columns: minmax(0, 1fr); }
+    .camera-card { aspect-ratio: 4 / 3; max-height: 440px; }
+    .logs-scroll { display: none; }
+    .kiosk-stream-list { display: flex; max-height: none; }
+    .kiosk-highlight-card { display: flex; }
+    .kiosk-stream-card { min-height: 0; }
   }
 
   @media (max-width: 640px) {
@@ -667,11 +747,6 @@
       <!-- Fullscreen Toggle for Tablets & Kiosks -->
       <button class="icon-btn" id="fullscreen-btn" title="Toggle Fullscreen">
         <i class="ph ph-corners-out"></i>
-      </button>
-
-      <!-- View Switcher (Kiosk Stream vs Detailed Table) -->
-      <button class="icon-btn" id="view-toggle-btn" title="Toggle View">
-        <i class="ph ph-table"></i>
       </button>
 
       <!-- Admin Actions -->
@@ -744,23 +819,26 @@
           <span class="today-count-badge" id="today-count-badge">0 today</span>
         </div>
 
-        <!-- 1. Kiosk Stream View (Default for Tablets & Kiosks) -->
-        <div class="kiosk-stream-list" id="kiosk-stream-list">
-          <div class="empty-state">Waiting for scanner to start...</div>
-        </div>
-
-        <!-- 2. Detailed Table View (Toggleable on Desktop) -->
-        <div class="logs-scroll" id="logs-table-wrapper" style="display: none;">
+        <!-- Details Table: shown on desktop & landscape tablet (> 900px) -->
+        <div class="logs-scroll" id="logs-table-wrapper">
           <table id="logs-table">
+            <colgroup>
+              <col class="col-sno" /><col class="col-name" /><col class="col-year" />
+              <col class="col-sec" /><col class="col-in" /><col class="col-out" />
+            </colgroup>
             <thead>
               <tr>
-                <th>S.No</th><th>Name</th><th>Year</th><th>Section</th><th>Batch</th>
-                <th>In Time</th><th>Period In</th><th>IN Date</th>
-                <th>Out Time</th><th>Period Out</th><th>OUT Date</th>
+                <th>S.No</th><th>Name</th><th>Year</th><th>Sec</th>
+                <th>Period In</th><th>Period Out</th>
               </tr>
             </thead>
-            <tbody><tr><td colspan="11" class="empty-state">Waiting for system start...</td></tr></tbody>
+            <tbody><tr><td colspan="6" class="empty-state">Waiting for system start...</td></tr></tbody>
           </table>
+        </div>
+
+        <!-- Compact cards: shown instead of the table on portrait tablet / phone (<= 900px) -->
+        <div class="kiosk-stream-list" id="kiosk-stream-list">
+          <div class="empty-state">Waiting for scanner to start...</div>
         </div>
       </div>
     </section>
@@ -792,9 +870,7 @@ const popup = document.getElementById('recognized-popup');
 const popupName = document.getElementById('recognized-popup-name');
 const cameraCard = document.getElementById('camera-card');
 const fullscreenBtn = document.getElementById('fullscreen-btn');
-const viewToggleBtn = document.getElementById('view-toggle-btn');
 const kioskStreamList = document.getElementById('kiosk-stream-list');
-const logsTableWrapper = document.getElementById('logs-table-wrapper');
 const highlightCard = document.getElementById('kiosk-highlight-card');
 const highlightAvatar = document.getElementById('kiosk-highlight-avatar');
 const highlightLabel = document.getElementById('kiosk-highlight-label');
@@ -814,7 +890,6 @@ let scanScheduled = null;
 let unlockTimer = null;
 let logsTimer = null;
 let unknownAlertActive = false;
-let currentView = 'kiosk'; // 'kiosk' or 'table'
 
 // Clock Updater
 function updateClock() {
@@ -849,22 +924,12 @@ document.addEventListener('fullscreenchange', () => {
   }
 });
 
-// View Switcher (Kiosk Stream Cards vs Full Data Table)
-viewToggleBtn.addEventListener('click', () => {
-  if (currentView === 'kiosk') {
-    currentView = 'table';
-    kioskStreamList.style.display = 'none';
-    logsTableWrapper.style.display = 'block';
-    viewToggleBtn.innerHTML = '<i class="ph ph-cards"></i>';
-    viewToggleBtn.title = 'Switch to Kiosk Stream View';
-  } else {
-    currentView = 'kiosk';
-    kioskStreamList.style.display = 'flex';
-    logsTableWrapper.style.display = 'none';
-    viewToggleBtn.innerHTML = '<i class="ph ph-table"></i>';
-    viewToggleBtn.title = 'Switch to Table View';
-  }
-});
+// Escape text before putting it into innerHTML (names come from the DB)
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
 
 function drawBoxes(faces) {
   overlay.width = video.videoWidth || 640;
@@ -1006,45 +1071,56 @@ async function refreshLogs() {
     const data = await res.json();
     document.getElementById('today-count-badge').textContent = `${data.count || 0} today`;
 
-    // 1. Update Detailed Table (For Table View)
     const tbody = document.querySelector('#logs-table tbody');
     if (!data.rows.length) {
-      tbody.innerHTML = '<tr><td colspan="11" class="empty-state">No records for today yet.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No records for today yet.</td></tr>';
       kioskStreamList.innerHTML = '<div class="empty-state">No attendees recorded today yet.</div>';
       return;
     }
 
-    tbody.innerHTML = data.rows.map((r, i) => `
-      <tr>
-        <td>${i + 1}</td><td style="font-weight:700; color:var(--primary-blue);">${r.name}</td>
-        <td>${r.year != null ? r.year : '-'}</td>
-        <td>${r.section || '-'}</td><td>${r.batch || '-'}</td>
-        <td class="in-time">${r.in_time || '-'}</td><td>${r.period_in || '-'}</td><td>${r.in_date || '-'}</td>
-        <td class="out-time">${r.out_time || '-'}</td><td>${r.period_out || '-'}</td><td>${r.out_date || '-'}</td>
-      </tr>
-    `).join('');
+    const hasTime = (t) => Boolean(t && t !== '-');
+    const isFacultyRow = (r) => r.year == null || r.year === '-' || r.year === 'Faculty';
 
-    // 2. Update Kiosk Stream View (Cards)
-    kioskStreamList.innerHTML = data.rows.slice(0, 15).map((r) => {
-      const isOut = Boolean(r.out_time && r.out_time !== '-');
-      const timeStr = isOut ? `${r.out_time} (P-${r.period_out || '?'})` : `${r.in_time} (P-${r.period_in || '?'})`;
-      const statusLabel = isOut ? 'OUT' : 'IN';
-      const initials = getInitials(r.name);
-      const isFaculty = r.year == null || r.year === '-' || r.year === 'Faculty';
-      const metaText = isFaculty ? 'Faculty' : `Year ${r.year || '-'} • Sec ${r.section || '-'}`;
+    // 1. Details table (desktop / landscape tablet)
+    tbody.innerHTML = data.rows.map((r, i) => {
+      const faculty = isFacultyRow(r);
+      const inCell = hasTime(r.in_time)
+        ? `<div class="cell-time in-time">${esc(r.in_time)}</div><div class="cell-period">${esc(r.period_in || 'No period')}</div>`
+        : '<span class="muted-dash">—</span>';
+      const outCell = hasTime(r.out_time)
+        ? `<div class="cell-time out-time">${esc(r.out_time)}</div><div class="cell-period">${esc(r.period_out || 'No period')}</div>`
+        : '<span class="pill-mini in">IN LAB</span>';
+      return `
+        <tr>
+          <td>${i + 1}</td>
+          <td class="cell-name">${esc(r.name)}${faculty ? '<br><span class="faculty-tag">FACULTY</span>' : ''}</td>
+          <td>${faculty ? '<span class="muted-dash">—</span>' : esc(r.year)}</td>
+          <td>${r.section ? esc(r.section) : '<span class="muted-dash">—</span>'}</td>
+          <td>${inCell}</td>
+          <td>${outCell}</td>
+        </tr>`;
+    }).join('');
+
+    // 2. Compact cards (portrait tablet / phone) — same details, no sideways scroll
+    kioskStreamList.innerHTML = data.rows.map((r, i) => {
+      const isOut = hasTime(r.out_time);
+      const faculty = isFacultyRow(r);
+      const metaText = faculty ? 'Faculty' : `Year ${esc(r.year)} • Sec ${esc(r.section || '-')}`;
+      const inText = `In: ${esc(r.in_time || '-')}${r.period_in ? ` (${esc(r.period_in)})` : ''}`;
+      const outText = isOut ? `Out: ${esc(r.out_time)}${r.period_out ? ` (${esc(r.period_out)})` : ''}` : 'Out: —';
 
       return `
         <div class="stream-item">
           <div class="stream-item-left">
-            <div class="stream-item-avatar ${isFaculty ? 'faculty' : ''}">${initials}</div>
+            <div class="stream-item-avatar ${faculty ? 'faculty' : ''}">${i + 1}</div>
             <div class="stream-item-info">
-              <div class="stream-item-name">${r.name}</div>
+              <div class="stream-item-name">${esc(r.name)}</div>
               <div class="stream-item-sub">${metaText}</div>
+              <div class="stream-item-sub"><span class="in-time">${inText}</span> &nbsp; <span class="${isOut ? 'out-time' : ''}">${outText}</span></div>
             </div>
           </div>
           <div class="stream-item-right">
-            <span class="pill-mini ${isOut ? 'out' : 'in'}">${statusLabel}</span>
-            <span class="stream-time-text">${timeStr}</span>
+            <span class="pill-mini ${isOut ? 'out' : 'in'}">${isOut ? 'OUT' : 'IN'}</span>
           </div>
         </div>
       `;
@@ -1056,7 +1132,7 @@ async function refreshLogs() {
       const isOut = Boolean(top.out_time && top.out_time !== '-');
       const timeStr = isOut ? `${top.out_time} (Out)` : `${top.in_time} (In)`;
       const isFaculty = top.year == null || top.year === '-' || top.year === 'Faculty';
-      const meta = isFaculty ? 'Faculty Member' : `Year ${top.year || '-'} • Section ${top.section || '-'} • Batch ${top.batch || '-'}`;
+      const meta = isFaculty ? 'Faculty Member' : `Year ${top.year || '-'} • Section ${top.section || '-'}`;
       updateHighlightCard(top.name, isOut ? 'OUT' : 'IN', `${meta} • ${timeStr}`, isFaculty);
     }
   } catch (e) {
